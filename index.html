@@ -20,13 +20,13 @@
 .calendar-event{padding:12px 0;border-bottom:1px solid var(--line)}
 .timeinput{display:block;width:100%;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font:inherit}
 .sleep-entry{padding:13px 0;border-bottom:1px solid var(--line)}
-.capture-main{background:var(--gold);border-color:var(--gold);color:#25282b}.capture-main textarea{color:#25282b}.capture-main textarea::placeholder,.capture-main .hint,.capture-main .meta{color:#51452f}.capture-main .typebar button{border-color:rgba(37,40,43,.25);color:#25282b}.capture-main .typebar button.active{background:rgba(37,40,43,.12);font-weight:750}.capture-event-fields{display:none}.capture-event-fields.visible{display:block}.capture-main .datefield,.capture-main .timeinput{background:rgba(255,255,255,.55);border-color:rgba(37,40,43,.18);color:#25282b}.thoughtfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}.thoughtfoot .meta{margin:0}.thoughtfoot .thoughtactions{margin:0;gap:12px}.thoughtfoot .thoughtactions .textbtn{padding:3px 0}.statusplace svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.thoughtfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}.thoughtfoot .meta{margin:0}.thoughtfoot .thoughtactions{margin:0;gap:12px}.thoughtfoot .thoughtactions .textbtn{padding:3px 0}.statusplace svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}</style></head><body><main class="app">
+.capture-main{background:var(--gold);border-color:var(--gold);color:#25282b}.capture-main textarea{color:#25282b}.capture-main textarea::placeholder,.capture-main .hint,.capture-main .meta{color:#51452f}.capture-main .typebar button{border-color:rgba(37,40,43,.25);color:#25282b}.capture-main .typebar button.active{background:rgba(37,40,43,.12);font-weight:750}.capture-event-fields{display:none}.capture-event-fields.visible{display:block}.capture-main .datefield,.capture-main .timeinput{background:rgba(255,255,255,.55);border-color:rgba(37,40,43,.18);color:#25282b}.thoughtfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}.thoughtfoot .meta{margin:0}.thoughtfoot .thoughtactions{margin:0;gap:12px}.thoughtfoot .thoughtactions .textbtn{padding:3px 0}.event-date-display{font-size:18px;font-weight:600;margin:8px 0 2px}.statusplace{font-size:20px}.statusplace svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.thoughtfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}.thoughtfoot .meta{margin:0}.thoughtfoot .thoughtactions{margin:0;gap:12px}.thoughtfoot .thoughtactions .textbtn{padding:3px 0}.statusplace svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}</style></head><body><main class="app">
 <header><div class="brand">Без перегруза<span>место, где можно выдохнуть</span></div><button class="iconbtn" onclick="openSettings()" aria-label="Настройки">⚙</button></header>
 <section id="home" class="screen active">
 <h1>Освободи голову.</h1><p class="intro">Запиши всё, что не хочется сейчас держать в мыслях. Разобраться можно потом.</p>
 <div class="capture capture-main"><textarea id="captureText" placeholder="Что пришло в голову? Любая мысль, дело или идея…" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')capture()"></textarea><div class="capture-date-toggle"><button type="button" class="textbtn" onclick="toggleCaptureDate()">＋ Добавить дату</button></div><div id="captureEventFields" class="capture-event-fields"><label class="meta">Дата события</label><input id="captureDate" class="datefield" type="date"><label class="meta">Время (необязательно)</label><input id="captureTime" class="timeinput" type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" oninput="maskTime(this)"></div><div class="capturefoot"><span class="hint">Можно просто записать и закрыть приложение.</span><button class="btn" onclick="capture()">Сохранить</button></div></div>
 <h2 style="margin-top:38px">Мои мысли <span id="thoughtCount" class="muted" style="font-size:14px;font-weight:400"></span></h2>
-<div id="thoughtList"></div>
+<div id="dayPlan"></div><div id="thoughtList"></div>
 <div class="footer">Можно просто записать и закрыть приложение. Этого достаточно.</div>
 </section>
 <section id="calendar" class="screen"><h2>Календарь</h2><div id="calendarContent"></div></section>
@@ -52,7 +52,31 @@ function capture(){let e=document.getElementById('captureText'),v=e.value.trim()
 function goHome(){showScreen('home')}
 function showScreen(name){['home','detail','calendar','sleep'].forEach(x=>document.getElementById(x).classList.toggle('active',x===name));['home','calendar','sleep'].forEach(x=>{let b=document.getElementById('nav-'+x);if(b)b.classList.toggle('active',x===name)});if(name==='home')render();if(name==='calendar')renderCalendar();if(name==='sleep')renderSleep()}
 function openThought(id){state.openThought=id;showScreen('detail');renderDetail()}
-function render(){document.getElementById('thoughtCount').textContent=state.thoughts.length?'· '+state.thoughts.length:'';let list=document.getElementById('thoughtList');list.innerHTML=state.thoughts.length?state.thoughts.map(t=>'<div class="thought"><div class="thoughttext">'+esc(t.text)+'</div><div class="meta">'+(t.created||'')+(t.steps?.length?' · '+t.steps.filter(s=>s.done).length+' из '+t.steps.length+' шагов':'')+'</div><div class="thoughtactions"><button class="textbtn" onclick="openThought(\''+t.id+'\')">Разобраться</button><button class="textbtn" onclick="deleteThought(\''+t.id+'\')">Удалить</button></div></div>').join(''):'<div class="empty">Пока здесь тихо. Если появится мысль — оставь её здесь.</div>'}
+let view='active';
+function render(){
+let filters=[['active','Мысли'],['important','Важное'],['events','События'],['done','Получилось'],['archive','Архив']];
+let all=state.thoughts.filter(t=>view==='important'?(!t.archived&&!t.completedAt&&t.important):view==='events'?t.type==='event'&&!t.archived&&!t.completedAt:view==='done'?!!t.completedAt:view==='archive'?!!t.archived:!t.archived&&!t.completedAt);
+document.getElementById('thoughtCount').textContent=all.length?'· '+all.length:'';
+let list=document.getElementById('thoughtList');
+let bar='<div class="filterbar">'+filters.map(([v,n])=>'<button class="'+(view===v?'active':'')+'" onclick="setView(\''+v+'\')">'+n+'</button>').join('')+'</div>';
+let rows=all.map(t=>{
+let eventDate=t.type==='event'&&t.date?new Date(t.date+'T'+(t.time||'12:00')).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',...(t.time?{hour:'2-digit',minute:'2-digit'}:{})}):'';
+let status=t.archived?'<span class="statusicon">▤</span>':t.completedAt?'<span class="statusicon completed">✓</span>':'';
+let actions=t.archived?'<button class="textbtn" onclick="event.stopPropagation();unarchiveThought(\''+t.id+'\')">Восстановить</button><button class="textbtn" onclick="event.stopPropagation();purgeThought(\''+t.id+'\')">Удалить совсем</button>':t.completedAt?'<button class="textbtn" onclick="event.stopPropagation();reopenThought(\''+t.id+'\')">Вернуть в мысли</button>':'<button class="textbtn" onclick="event.stopPropagation();completeThought(\''+t.id+'\')">Получилось</button><button class="textbtn" onclick="event.stopPropagation();archiveThought(\''+t.id+'\')">В архив</button>';
+return '<div class="thought thought-open" onclick="openThought(\''+t.id+'\')"><div class="thoughthead"><button class="starbtn '+(t.important?'starred':'')+'" onclick="event.stopPropagation();toggleImportant(\''+t.id+'\')">'+(t.important?'★':'☆')+'</button><div class="thoughttext">'+esc(t.text)+'</div><div class="statusplace">'+status+'</div></div>'+(eventDate?'<div class="event-date-display">'+eventDate+'</div>':'')+'<div class="thoughtfoot"><div class="meta">Создано '+new Date(t.createdAt||t.created).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+'</div><div class="thoughtactions">'+actions+'</div></div></div>'
+}).join('');
+let empty=view==='important'?'Пока нет важных мыслей.':view==='events'?'Здесь пока нет событий.':view==='done'?'Здесь пока пусто. И это совершенно нормально.':view==='archive'?'Всё, что пока не нужно на виду, но хочется сохранить.':'Здесь пока тихо.';
+list.innerHTML=bar+(rows||'<div class="empty">'+empty+'</div>');
+renderDayPlan();
+}
+function setView(v){view=v;render()}
+function renderDayPlan(){
+let planned=state.thoughts.filter(t=>t.plannedDate&&!t.archived&&!t.completedAt).sort((a,b)=>a.plannedDate.localeCompare(b.plannedDate));
+let box=document.getElementById('dayPlan');if(!box)return;
+if(!planned.length){box.innerHTML='';return}
+let groups={};planned.forEach(t=>(groups[t.plannedDate]??=[]).push(t));
+box.innerHTML='<section class="day-plan"><h2>План на день</h2>'+Object.keys(groups).sort().map(date=>'<div class="plan-day"><div class="plan-day-title">'+(date===today()?'Сегодня':date===tomorrow()?'Завтра':formatDay(date))+'</div>'+groups[date].map(t=>'<div class="plan-item"><button class="plan-item-title" onclick="openThought(\''+t.id+'\')">'+esc(t.text)+'</button><button class="textbtn" onclick="clearPlan(\''+t.id+'\');render()">Убрать</button></div>').join('')+'</div>').join('')+'</section>';
+}
 function currentThought(){return state.thoughts.find(t=>t.id===state.openThought)}
 function renderDetail(){
 let t=currentThought();if(!t){goHome();return}
