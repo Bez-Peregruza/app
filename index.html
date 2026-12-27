@@ -26,7 +26,7 @@ function save(r=true){localStorage.setItem(KEY,JSON.stringify(state));if(r)rende
 function view(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id===v));document.querySelectorAll('.nav button').forEach(e=>e.classList.toggle('active',e.dataset.v===v));render();scrollTo(0,0)}
 function tasks(date=state.selected){state.days[date]??=(date===today()?state.day:[]);return state.days[date]}
 function addOccurrence(date,rule){let id='rep_'+rule.id+'_'+date;if(!tasks(date).some(t=>t.id===id))tasks(date).push({id,text:rule.text,done:false,repeat:true})}
-function ensureRecurring(date){let d=new Date(date+'T12:00:00');state.routines.forEach(r=>{if(!r.active)return;let start=new Date(r.start+'T12:00:00');let diff=Math.floor((d-start)/86400000);if(diff<0)return;let due=r.frequency==='daily'||(r.frequency==='weekly'&&d.getDay()===r.weekday)||(r.frequency==='interval'&&diff%r.interval===0);if(due)addOccurrence(date,r)})}
+function ensureRecurring(date){let d=new Date(date+'T12:00:00');state.routines.forEach(r=>{if(!r.active)return;let start=new Date(r.start+'T12:00:00');let diff=Math.floor((d-start)/86400000);if(diff<0)return;let due=(r.frequency==='once'&&diff===0)||r.frequency==='daily'||(r.frequency==='weekly'&&d.getDay()===r.weekday)||(r.frequency==='interval'&&diff%r.interval===0);if(due)addOccurrence(date,r)})}
 function toggleTask(date,id){let t=tasks(date).find(x=>x.id===id);if(t)t.done=!t.done;save()}function removeTask(date,id){let a=tasks(date),i=a.findIndex(t=>t.id===id);if(i>=0)a.splice(i,1);save()}
 function taskHTML(t,date){return '<div class="task"><button class="check '+(t.done?'done':'')+'" onclick="toggleTask(\''+date+'\',\''+t.id+'\')"></button><span class="taskname '+(t.done?'done':'')+'">'+esc(t.text)+'</span><button class="icon" onclick="removeTask(\''+date+'\',\''+t.id+'\')">×</button></div>'}
 function addDay(){let e=document.getElementById('dayText'),v=e.value.trim();if(!v)return;tasks(today()).push({id:uid(),text:v,done:false});e.value='';save()}
@@ -50,24 +50,22 @@ let selectedCategory=0;
 function routineFor(text){return state.routines.find(r=>r.text===text)}
 function saveRoutineSettings(text){
  let freq=document.getElementById('freq_'+encodeURIComponent(text)).value;
- let interval=Math.max(2,Number(document.getElementById('interval_'+encodeURIComponent(text)).value)||2);
+ let interval=Math.max(1,Number(document.getElementById('interval_'+encodeURIComponent(text)).value)||1);
  let r=routineFor(text);
  if(!r){r={id:uid(),text,active:false,frequency:freq,start:today(),weekday:new Date().getDay(),interval};state.routines.push(r)}
- else{r.frequency=freq;r.interval=interval}
- save(false);
+ else{r.frequency=freq;r.interval=interval;r.start=today();r.weekday=new Date().getDay()}
+ if(r.active)ensureRecurring(today());
+ save();
+ toast('Настройки сохранены');
 }
 function toggleRoutine(text,enabled){
- saveRoutineSettings(text);
  let r=routineFor(text);
- r.active=enabled;
- if(enabled){r.start=today();r.weekday=new Date().getDay();ensureRecurring(today())}
+ if(!r){saveRoutineSettings(text);r=routineFor(text)}
+ r.active=enabled;r.start=today();r.weekday=new Date().getDay();
+ if(enabled)ensureRecurring(today());
+ else Object.keys(state.days).forEach(date=>{state.days[date]=state.days[date].filter(t=>!(t.repeat&&t.id.startsWith('rep_'+r.id+'_')))});
  save();
- toast(enabled?'Повторение включено':'Повторение выключено');
-}
-function addLibraryTask(text,target){
- let item={id:uid(),text,done:false};
- if(target==='today'){tasks(today()).push(item);save();toast('Добавлено в сегодняшний план')}
- else{state.inbox.push(item);save();toast('Добавлено во входящие')}
+ toast(enabled?'Дело включено в расписание':'Дело выключено');
 }
 function jsq(s){return "'"+String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'"}
 function renderCategories(){
@@ -76,8 +74,8 @@ function renderCategories(){
  let c=taskLibrary[selectedCategory];
  document.getElementById('categoryIntro').innerHTML='<h2>'+c.icon+' '+c.name+'</h2><p class="tiny">'+c.desc+'</p>';
  document.getElementById('categoryTasks').innerHTML=c.groups.map(g=>'<div class="category"><h3>'+g[0]+'</h3>'+g[1].map(t=>{
-  let id='freq_'+encodeURIComponent(t),r=routineFor(t),freq=r?.frequency||'daily',interval=r?.interval||3,active=!!r?.active;
-  return '<div class="category-task"><b>'+t+'</b><div class="actions"><button class="btn secondary small" onclick="addLibraryTask('+jsq(t)+',\'today\')">Сегодня</button><button class="btn ghost small" onclick="addLibraryTask('+jsq(t)+',\'inbox\')">Во входящие</button><select id="'+id+'" title="Выбери расписание повторения" onchange="saveRoutineSettings('+jsq(t)+')"><option value="daily" '+(freq==='daily'?'selected':'')+'>Ежедневно</option><option value="weekly" '+(freq==='weekly'?'selected':'')+'>Еженедельно</option><option value="interval" '+(freq==='interval'?'selected':'')+'>Каждые N дней</option></select><input id="interval_'+encodeURIComponent(t)+'" type="number" min="2" max="365" value="'+interval+'" title="Интервал в днях. Например, 3 — повторять раз в три дня." onchange="saveRoutineSettings('+jsq(t)+')"><label class="repeat-toggle" title="Включи переключатель, чтобы дело стало появляться в расписании автоматически. Настройки можно сохранить выключенными."><input type="checkbox" '+(active?'checked':'')+' onchange="toggleRoutine('+jsq(t)+',this.checked)"> Повторять</label></div></div>'
+  let id='freq_'+encodeURIComponent(t),r=routineFor(t),freq=r?.frequency||'once',interval=r?.interval||3,active=!!r?.active;
+  return '<div class="category-task"><b>'+t+'</b><div class="actions"><button class="btn secondary small" onclick="addLibraryTask('+jsq(t)+',\'today\')" title="Добавить один раз в план на сегодня">Сегодня</button><button class="btn ghost small" onclick="addLibraryTask('+jsq(t)+',\'inbox\')" title="Сохранить дело во входящих без даты">Во входящие</button><select id="'+id+'" title="Однократно, ежедневно, еженедельно или через выбранное число дней" onchange="saveRoutineSettings('+jsq(t)+')"><option value="once" '+(freq==='once'?'selected':'')+'>Однократно</option><option value="daily" '+(freq==='daily'?'selected':'')+'>Ежедневно</option><option value="weekly" '+(freq==='weekly'?'selected':'')+'>Еженедельно</option><option value="interval" '+(freq==='interval'?'selected':'')+'>Через N дней</option></select><input id="interval_'+encodeURIComponent(t)+'" type="number" min="1" max="365" value="'+interval+'" title="Количество дней между повторениями. Используется только для варианта «Через N дней»." onchange="saveRoutineSettings('+jsq(t)+')" style="'+(freq==='interval'?'':'display:none')+'"><label class="repeat-toggle" title="Главный выключатель дела. Пока выключен — дело не попадает в расписание автоматически."><input type="checkbox" '+(active?'checked':'')+' onchange="toggleRoutine('+jsq(t)+',this.checked)"> Вкл.</label></div></div>'
  }).join('')+'</div>').join('')
 }
 function addCategoryCustom(){let e=document.getElementById('customCategoryTask'),v=e.value.trim();if(!v)return;state.inbox.push({id:uid(),text:v});e.value='';save();toast('Добавлено во входящие')}
