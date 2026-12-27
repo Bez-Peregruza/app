@@ -38,7 +38,7 @@
 <script>
 const KEY='bez-peregruza-v1',today=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)},uid=()=>Math.random().toString(36).slice(2,10),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state=JSON.parse(localStorage.getItem(KEY)||'null')||{};
-state.thoughts??=[];
+state.thoughts??=[];state.sleepEntries??=[];
 state.inbox??=[];
 state.global??=[];
 state.theme??='light';
@@ -91,6 +91,8 @@ let statusActions=t.archived?'<button class="smallbtn" onclick="unarchiveThought
 document.getElementById('detailContent').innerHTML='<div class="detail-top"><div class="meta">Создано '+new Date(t.createdAt).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'})+'</div>'+status+'</div><div class="detail-title-row">'+star+'<div class="detailtitle">'+esc(t.text)+'</div></div>'+eventLine+eventEditor+plan+'<h2 class="steps-heading">Маленькие шаги</h2><div class="addstep"><input id="newStep" placeholder="Самое маленькое первое действие…" onkeydown="if(event.key===\'Enter\')addStep()"><button class="btn" onclick="addStep()">Добавить</button></div>'+steps+'<div class="progress">Шаги необязательны. Можно ничего не планировать.</div><div class="settingrow">'+statusActions+'</div>';
 }
 function changeType(type){let t=currentThought();if(!t)return;t.type=type;if(type!=='event'){t.date='';t.time='';delete t.repeat}t.updatedAt=stamp();persist();renderDetail()}
+function maskTime(el){let v=el.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+':'+v.slice(2);el.value=v}
+function validTime(v){if(!v)return true;let m=/^(\d{2}):(\d{2})$/.exec(v);return !!m&&Number(m[1])<24&&Number(m[2])<60}
 function tomorrow(){let d=new Date();d.setDate(d.getDate()+1);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function formatDay(v){return new Date(v+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
 function assignPlan(id,date){let t=state.thoughts.find(x=>x.id===id);if(!t)return;t.plannedDate=date;t.updatedAt=stamp();persist();renderDetail();toast('Добавлено в план')}
