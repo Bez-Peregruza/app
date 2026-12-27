@@ -42,7 +42,7 @@ state.thoughts??=[];
 state.inbox??=[];
 state.global??=[];
 state.theme??='light';
-state.thoughts=state.thoughts.map(t=>({...t,steps:Array.isArray(t.steps)?t.steps:[],created:t.created||today()}));
+state.thoughts=state.thoughts.map(t=>({...t,steps:Array.isArray(t.steps)?t.steps:[],created:t.created||today(),createdAt:t.createdAt||t.created||new Date().toISOString(),type:t.type==='event'?'event':'thought',important:!!t.important,archived:!!t.archived,completedAt:t.completedAt||null,plannedDate:t.plannedDate||null}));
 state.inbox.forEach(t=>{if(!state.thoughts.some(x=>x.text===t.text))state.thoughts.push({id:t.id||uid(),text:t.text,steps:[],created:today()})});
 state.global.forEach(g=>{if(!state.thoughts.some(x=>x.text===g.text))state.thoughts.push({id:g.id||uid(),text:g.text,steps:(g.steps||[]).map(s=>({...s})),created:today()})});
 document.documentElement.dataset.theme=state.theme;
