@@ -54,16 +54,16 @@ function capture(){let e=document.getElementById('captureText'),v=e.value.trim()
 function goHome(){showScreen('home')}
 function showScreen(name){['home','detail','calendar','sleep'].forEach(x=>document.getElementById(x).classList.toggle('active',x===name));['home','calendar','sleep'].forEach(x=>{let b=document.getElementById('nav-'+x);if(b)b.classList.toggle('active',x===name)});if(name==='home')render();if(name==='calendar')renderCalendar();if(name==='sleep')renderSleep()}
 function openThought(id){state.openThought=id;showScreen('detail');renderDetail()}
-let view='active';
+let view='plans';
 function render(){
-let filters=[['active','Все'],['important','Важное'],['events','События'],['done','Получилось'],['archive','Архив']];
-let all=state.thoughts.filter(t=>view==='important'?(!t.archived&&!t.completedAt&&t.important):view==='events'?t.type==='event'&&!t.archived&&!t.completedAt:view==='done'?!!t.completedAt:view==='archive'?!!t.archived:!t.archived&&!t.completedAt);
+let filters=[['all','Все'],['plans','Планы'],['important','Важные'],['events','События'],['done','Получились'],['archive','Архив']];
+let all=state.thoughts.filter(t=>view==='important'?(!t.archived&&!t.completedAt&&t.important):view==='plans'?(!t.archived&&!t.completedAt):view==='events'?t.type==='event':view==='done'?!!t.completedAt:view==='archive'?!!t.archived:true);
 document.getElementById('thoughtCount').textContent=all.length?'· '+all.length:'';
 let list=document.getElementById('thoughtList');
 let bar='<div class="filterbar">'+filters.map(([v,n])=>'<button class="'+(view===v?'active':'')+'" onclick="setView(\''+v+'\')">'+n+'</button>').join('')+'</div>';
 let rows=all.map(t=>{
 let eventDate=t.type==='event'&&t.date?new Date(t.date+'T'+(t.time||'12:00')).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',...(t.time?{hour:'2-digit',minute:'2-digit'}:{})}):'';
-let status=t.archived?'<span class="statusicon">▤</span>':t.completedAt?'<span class="statusicon completed">✓</span>':'';
+let status=(t.completedAt?'<span class="statusicon completed">✓</span>':'')+(t.archived?'<span class="statusicon">▤</span>':'');
 let actions='<button class="row-icon-btn '+(t.completedAt?'active-status':'')+'" title="'+(t.completedAt?'Вернуть в мысли':'Получилось')+'" aria-label="'+(t.completedAt?'Вернуть в мысли':'Получилось')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.completedAt?'reopenThought':'completeThought')+'(this.dataset.id)"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button><button class="row-icon-btn '+(t.archived?'active-status':'')+'" title="'+(t.archived?'Вернуть в мысли':'В архив')+'" aria-label="'+(t.archived?'Вернуть в мысли':'В архив')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.archived?'unarchiveThought':'archiveThought')+'(this.dataset.id)"><svg viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg></button>';
 return '<div class="thought thought-open" onclick="openThought(\''+t.id+'\')"><div class="thoughthead"><button class="starbtn '+(t.important?'starred':'')+'" onclick="event.stopPropagation();toggleImportant(\''+t.id+'\')">'+(t.important?'★':'☆')+'</button><div class="thoughttext '+(t.completedAt?'is-completed':'')+'">'+esc(t.text)+'</div><div class="statusplace">'+status+'</div></div>'+(eventDate?'<div class="event-date-display '+(t.completedAt?'is-completed':'')+'">'+eventDate+'</div>':'')+'<div class="thoughtfoot"><div class="meta">Создано '+new Date(t.createdAt||t.created).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+'</div><div class="thoughtactions">'+actions+'</div></div></div>'
 }).join('');
@@ -83,13 +83,13 @@ function currentThought(){return state.thoughts.find(t=>t.id===state.openThought
 function renderDetail(){
 let t=currentThought();if(!t){goHome();return}
 let done=t.steps.filter(s=>s.done).length;
-let status=t.archived?'<span class="detail-status archive-status">▤ В архиве</span>':t.completedAt?'<span class="detail-status">✓ Получилось</span>':'';
+let status=(t.completedAt?'<span class="detail-status">✓ Получилось</span>':'')+(t.archived?'<span class="detail-status archive-status">▤ В архиве</span>':'');
 let eventLine=t.type==='event'&&t.date?'<div class="event-detail-line">'+new Date(t.date+'T'+(t.time||'12:00')).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',...(t.time?{hour:'2-digit',minute:'2-digit'}:{})})+' <button class="iconbtn" aria-label="Изменить дату" onclick="toggleEventEditor()">✎</button></div>':'';
 let eventEditor=t.type==='event'&&t.editEvent?'<div class="event-editor"><label class="meta">Дата события</label><input class="datefield" type="date" id="entryDate" value="'+esc(t.date||'')+'"><label class="meta">Время</label><input class="timeinput" type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" id="entryTime" value="'+esc(t.time||'')+'" oninput="maskTime(this)"><button class="textbtn" onclick="saveEventDate()">Сохранить дату</button></div>':'';
 let star='<button class="detail-star '+(t.important?'starred':'')+'" aria-label="Важность" onclick="toggleImportant(\''+t.id+'\')">'+(t.important?'★':'☆')+'</button>';
 let steps=t.steps.length?t.steps.map(s=>'<div class="step"><input class="tick" type="checkbox" '+(s.done?'checked':'')+' onchange="toggleStep(\''+s.id+'\',this.checked)"><span class="steptext '+(s.done?'done':'')+'">'+esc(s.text)+'</span><button class="iconbtn" onclick="removeStep(\''+s.id+'\')">×</button></div>').join(''):'';
 let plan='<div class="plan-box"><div class="plan-label">Попробую сделать</div><div class="plan-actions"><button class="smallbtn" onclick="assignPlan(\''+t.id+'\',\''+today()+'\')">Сегодня</button><button class="smallbtn" onclick="assignPlan(\''+t.id+'\',\''+tomorrow()+'\')">Завтра</button><button class="smallbtn" onclick="showPlanDate()">Другой день</button>'+(t.plannedDate?'<button class="textbtn" onclick="clearPlan(\''+t.id+'\')">Убрать из плана</button>':'')+'</div><div id="planDateEditor"></div>'+(t.plannedDate?'<div class="meta">В плане на '+formatDay(t.plannedDate)+'</div>':'')+'</div>';
-let statusActions=t.archived?'<button class="smallbtn" onclick="unarchiveThought(\''+t.id+'\');renderDetail()">Восстановить из архива</button>':t.completedAt?'<button class="smallbtn" onclick="reopenThought(\''+t.id+'\');renderDetail()">Вернуть в мысли</button><button class="smallbtn" onclick="archiveThought(\''+t.id+'\');renderDetail()">В архив</button>':'<button class="smallbtn" onclick="completeThought(\''+t.id+'\');renderDetail()">Получилось</button><button class="smallbtn" onclick="archiveThought(\''+t.id+'\');renderDetail()">В архив</button>';
+let statusActions=(t.completedAt?'<button class="smallbtn" onclick="reopenThought(\''+t.id+'\');renderDetail()">Вернуть в планы</button>':'<button class="smallbtn" onclick="completeThought(\''+t.id+'\');renderDetail()">Получилось</button>')+(t.archived?'<button class="smallbtn" onclick="unarchiveThought(\''+t.id+'\');renderDetail()">Восстановить из архива</button>':'<button class="smallbtn" onclick="archiveThought(\''+t.id+'\');renderDetail()">В архив</button>');
 document.getElementById('detailContent').innerHTML='<div class="detail-top"><div class="meta">Создано '+new Date(t.createdAt).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'})+'</div>'+status+'</div><div class="detail-title-row">'+star+'<div class="detailtitle">'+esc(t.text)+'</div></div>'+eventLine+eventEditor+plan+'<h2 class="steps-heading">Маленькие шаги</h2><div class="addstep"><input id="newStep" placeholder="Самое маленькое первое действие…" onkeydown="if(event.key===\'Enter\')addStep()"><button class="btn" onclick="addStep()">Добавить</button></div>'+steps+'<div class="progress">Шаги необязательны. Можно ничего не планировать.</div><div class="settingrow">'+statusActions+'</div>';
 }
 function changeType(type){let t=currentThought();if(!t)return;t.type=type;if(type!=='event'){t.date='';t.time='';delete t.repeat}t.updatedAt=stamp();persist();renderDetail()}
@@ -105,9 +105,9 @@ function saveEventDate(){let t=currentThought(),date=document.getElementById('en
 function toggleImportant(id){let t=state.thoughts.find(x=>x.id===id);if(!t)return;t.important=!t.important;t.updatedAt=stamp();persist();if(state.openThought===id)renderDetail();else render()}
 function setEntryDate(){let t=currentThought();if(!t)return;let tm=document.getElementById('entryTime').value.trim();if(!validTime(tm)){toast('Введи время в формате ЧЧ:ММ');return}t.date=document.getElementById('entryDate').value;t.time=tm;t.updatedAt=stamp();persist()}
 function setRepeat(){let t=currentThought();t.repeat=document.getElementById('entryRepeat').value;t.updatedAt=stamp();persist()}
-function completeThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=stamp();t.archived=false;t.plannedDate=null;t.updatedAt=stamp();persist();render();toast('Это получилось. Заметь свой маленький шаг.')}}
+function completeThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=stamp();t.plannedDate=null;t.updatedAt=stamp();persist();render();toast('Это получилось. Заметь свой маленький шаг.')}}
 function reopenThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=null;t.updatedAt=stamp();persist();render()}}
-function archiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=true;t.completedAt=null;t.plannedDate=null;t.updatedAt=stamp();persist();render();toast('Запись сохранена в архиве')}}
+function archiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=true;t.plannedDate=null;t.updatedAt=stamp();persist();render();toast('Запись сохранена в архиве')}}
 function unarchiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=false;t.updatedAt=stamp();persist();render()}}
 function deleteThought(id){archiveThought(id)}
 
@@ -121,3 +121,7 @@ function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader
 render();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
+<style>
+.capturefoot{padding-right:8px}.capture-date-link{font-size:13px!important;font-weight:450!important}.capture-main .btn{margin-right:6px!important;font-size:14px!important;padding:8px 0!important}
+.statusplace{display:flex;flex-direction:column;gap:4px;align-items:center}.detail-status{display:inline-block;margin-left:10px}
+</style>
