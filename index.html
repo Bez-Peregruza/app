@@ -47,6 +47,7 @@ state.inbox.forEach(t=>{if(!state.thoughts.some(x=>x.text===t.text))state.though
 state.global.forEach(g=>{if(!state.thoughts.some(x=>x.text===g.text))state.thoughts.push({id:g.id||uid(),text:g.text,steps:(g.steps||[]).map(s=>({...s})),created:today()})});
 document.documentElement.dataset.theme=state.theme;
 function persist(){localStorage.setItem(KEY,JSON.stringify(state))}
+function stamp(){return new Date().toISOString()}
 function save(){persist();render()}
 function toast(s){let e=document.getElementById('toast');e.textContent=s;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1900)}
 function toggleCaptureDate(){let box=document.getElementById('captureEventFields');let show=!box.classList.contains('visible');box.classList.toggle('visible',show);if(show)document.getElementById('captureDate').focus()}
@@ -64,7 +65,7 @@ let bar='<div class="filterbar">'+filters.map(([v,n])=>'<button class="'+(view==
 let rows=all.map(t=>{
 let eventDate=t.type==='event'&&t.date?new Date(t.date+'T'+(t.time||'12:00')).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',...(t.time?{hour:'2-digit',minute:'2-digit'}:{})}):'';
 let status=(t.completedAt?'<span class="statusicon completed">✓</span>':'')+(t.archived?'<span class="statusicon">▤</span>':'');
-let actions='<button class="row-icon-btn '+(t.completedAt?'active-status':'')+'" title="'+(t.completedAt?'Вернуть в мысли':'Получилось')+'" aria-label="'+(t.completedAt?'Вернуть в мысли':'Получилось')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.completedAt?'reopenThought':'completeThought')+'(this.dataset.id)"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button><button class="row-icon-btn '+(t.archived?'active-status':'')+'" title="'+(t.archived?'Вернуть в мысли':'В архив')+'" aria-label="'+(t.archived?'Вернуть в мысли':'В архив')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.archived?'unarchiveThought':'archiveThought')+'(this.dataset.id)"><svg viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg></button>';
+let actions='<button class="textbtn card-action '+(t.completedAt?'active-status':'')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.completedAt?'reopenThought':'completeThought')+'(this.dataset.id)">'+(t.completedAt?'Вернуть в планы':'Получилось')+'</button><button class="textbtn card-action '+(t.archived?'active-status':'')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.archived?'unarchiveThought':'archiveThought')+'(this.dataset.id)">'+(t.archived?'Восстановить':'В архив')+'</button>';
 return '<div class="thought thought-open" onclick="openThought(\''+t.id+'\')"><div class="thoughthead"><button class="starbtn '+(t.important?'starred':'')+'" onclick="event.stopPropagation();toggleImportant(\''+t.id+'\')">'+(t.important?'★':'☆')+'</button><div class="thoughttext '+(t.completedAt?'is-completed':'')+'">'+esc(t.text)+'</div><div class="statusplace">'+status+'</div></div>'+(eventDate?'<div class="event-date-display '+(t.completedAt?'is-completed':'')+'">'+eventDate+'</div>':'')+'<div class="thoughtfoot"><div class="meta">Создано '+new Date(t.createdAt||t.created).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+'</div><div class="thoughtactions">'+actions+'</div></div></div>'
 }).join('');
 let empty=view==='important'?'Пока нет важных мыслей.':view==='events'?'Здесь пока нет событий.':view==='done'?'Здесь пока пусто. И это совершенно нормально.':view==='archive'?'Всё, что пока не нужно на виду, но хочется сохранить.':'Здесь пока тихо.';
@@ -105,10 +106,10 @@ function saveEventDate(){let t=currentThought(),date=document.getElementById('en
 function toggleImportant(id){let t=state.thoughts.find(x=>x.id===id);if(!t)return;t.important=!t.important;t.updatedAt=stamp();persist();if(state.openThought===id)renderDetail();else render()}
 function setEntryDate(){let t=currentThought();if(!t)return;let tm=document.getElementById('entryTime').value.trim();if(!validTime(tm)){toast('Введи время в формате ЧЧ:ММ');return}t.date=document.getElementById('entryDate').value;t.time=tm;t.updatedAt=stamp();persist()}
 function setRepeat(){let t=currentThought();t.repeat=document.getElementById('entryRepeat').value;t.updatedAt=stamp();persist()}
-function completeThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=stamp();t.plannedDate=null;t.updatedAt=stamp();persist();render();toast('Это получилось. Заметь свой маленький шаг.')}}
-function reopenThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=null;t.updatedAt=stamp();persist();render()}}
-function archiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=true;t.plannedDate=null;t.updatedAt=stamp();persist();render();toast('Запись сохранена в архиве')}}
-function unarchiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=false;t.updatedAt=stamp();persist();render()}}
+function completeThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=stamp();t.plannedDate=null;t.updatedAt=stamp();persist();render();if(state.openThought===id)renderDetail();toast('Это получилось. Заметь свой маленький шаг.')}}
+function reopenThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.completedAt=null;t.updatedAt=stamp();persist();render();if(state.openThought===id)renderDetail()}}
+function archiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=true;t.plannedDate=null;t.updatedAt=stamp();persist();render();if(state.openThought===id)renderDetail();toast('Запись сохранена в архиве')}}
+function unarchiveThought(id){let t=state.thoughts.find(x=>x.id===id);if(t){t.archived=false;t.updatedAt=stamp();persist();render();if(state.openThought===id)renderDetail()}}
 function deleteThought(id){archiveThought(id)}
 
 function purgeThought(id){if(!confirm('Удалить эту запись совсем? Восстановить её уже не получится.'))return;state.thoughts=state.thoughts.filter(t=>t.id!==id);persist();render();toast('Запись удалена совсем')}
@@ -124,4 +125,8 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventLis
 <style>
 .capturefoot{padding-right:8px}.capture-date-link{font-size:13px!important;font-weight:450!important}.capture-main .btn{margin-right:6px!important;font-size:14px!important;padding:8px 0!important}
 .statusplace{display:flex;flex-direction:column;gap:4px;align-items:center}.detail-status{display:inline-block;margin-left:10px}
+</style>
+
+<style>
+:root[data-theme=dark]{--thought-card:#303539}:root{--thought-card:#fffefa}.thought{background:var(--thought-card);border:1px solid var(--line);border-radius:14px;padding:15px 14px;margin:10px 0}.thought:first-child{border-top:1px solid var(--line)}.thought{padding-right:14px}.thoughtactions{position:static!important;display:flex!important;flex-direction:row!important;align-items:center;gap:14px!important;margin:0!important;z-index:auto}.thoughtfoot{align-items:center;gap:8px}.card-action{font-size:13px!important;font-weight:550!important;padding:4px 0!important;color:var(--muted)!important}.card-action.active-status{color:var(--gold)!important}.statusplace{display:none!important}
 </style>
