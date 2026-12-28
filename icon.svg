@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="#111116"/>
 <path d="M256 49C174 49 126 111 126 190c0 65 39 111 85 154 12 11 28 18 45 18s33-7 45-18c46-43 85-89 85-154C386 111 338 49 256 49Z" fill="#F6C957"/>
-<path d="M222 344l-8 32h84l-8-32" fill="#F6C957"/>
-<path d="M214 376h84l-7 34c-2 10-10 17-21 17h-28c-11 0-19-7-21-17l-7-34Z" fill="#F6C957"/>
-<rect x="276" y="457" width="27" height="27" rx="5" transform="rotate(-35 289.5 470.5)" fill="#F6C957"/>
-<rect x="243" y="493" width="42" height="42" rx="7" transform="rotate(25 264 514)" fill="#F6C957"/>
-<rect x="311" y="521" width="29" height="29" rx="5" transform="rotate(-18 325.5 535.5)" fill="#F6C957"/>
+<path d="M222 344l-8 22h84l-8-22" fill="#F6C957"/>
+<path d="M214 366h84l-7 34c-2 10-10 17-21 17h-28c-11 0-19-7-21-17l-7-34Z" fill="#F6C957"/>
+<rect x="280" y="426" width="27" height="27" rx="5" transform="rotate(-35 293.5 439.5)" fill="#F6C957"/>
+<rect x="243" y="454" width="42" height="42" rx="7" transform="rotate(25 264 475)" fill="#F6C957"/>
+<rect x="307" y="474" width="29" height="29" rx="5" transform="rotate(-18 321.5 488.5)" fill="#F6C957"/>
 </svg>
