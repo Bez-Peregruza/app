@@ -55,24 +55,36 @@ function capture(){let e=document.getElementById('captureText'),v=e.value.trim()
 function goHome(){showScreen('home')}
 function showScreen(name){['home','detail','calendar','sleep'].forEach(x=>document.getElementById(x).classList.toggle('active',x===name));['home','calendar','sleep'].forEach(x=>{let b=document.getElementById('nav-'+x);if(b)b.classList.toggle('active',x===name)});if(name==='home')render();if(name==='calendar')renderCalendar();if(name==='sleep')renderSleep()}
 function openThought(id){state.openThought=id;showScreen('detail');renderDetail()}
-let view='plans';
+let selectedFilters=[];
+let sortOrder='desc';
+let filterMenuOpen=false,sortMenuOpen=false;
+const filterOptions=[['plans','Планы'],['important','Важные'],['events','События'],['done','Получились'],['archive','Архив']];
+function matchesFilter(t,f){return f==='plans'?(!t.archived&&!t.completedAt):f==='important'?(!t.archived&&!t.completedAt&&t.important):f==='events'?t.type==='event':f==='done'?!!t.completedAt:f==='archive'?!!t.archived:false}
 function render(){
-let filters=[['all','Все'],['plans','Планы'],['important','Важные'],['events','События'],['done','Получились'],['archive','Архив']];
-let all=state.thoughts.filter(t=>view==='important'?(!t.archived&&!t.completedAt&&t.important):view==='plans'?(!t.archived&&!t.completedAt):view==='events'?t.type==='event':view==='done'?!!t.completedAt:view==='archive'?!!t.archived:true);
+let all=state.thoughts.filter(t=>!selectedFilters.length||selectedFilters.some(f=>matchesFilter(t,f)));
+all.sort((a,b)=>{let da=new Date(a.createdAt||a.created||0).getTime(),db=new Date(b.createdAt||b.created||0).getTime();return sortOrder==='desc'?db-da:da-db});
 document.getElementById('thoughtCount').textContent=all.length?'· '+all.length:'';
 let list=document.getElementById('thoughtList');
-let bar='<div class="filterbar">'+filters.map(([v,n])=>'<button class="'+(view===v?'active':'')+'" onclick="setView(\''+v+'\')">'+n+'</button>').join('')+'</div>';
+let bar='<div class="list-tools"><button class="tool-toggle '+(filterMenuOpen?'tool-open':'')+'" onclick="toggleFilterMenu()"><span>☷</span> Фильтры</button><button class="tool-toggle '+(sortMenuOpen?'tool-open':'')+'" onclick="toggleSortMenu()"><span>↕</span> Сортировка</button></div>';
+if(filterMenuOpen)bar+='<div class="tool-menu">'+filterOptions.map(([v,n])=>'<label class="filter-option"><input type="checkbox" '+(selectedFilters.includes(v)?'checked':'')+' data-filter="'+v+'" onchange="toggleFilter(this.dataset.filter,this.checked)"><span>'+n+'</span></label>').join('')+'<button class="menu-clear" onclick="clearFilters()">Сбросить фильтры</button></div>';
+if(sortMenuOpen)bar+='<div class="tool-menu sort-menu"><button class="sort-option '+(sortOrder==='desc'?'selected':'')+'" onclick="setSort(\'desc\')">Сначала новые</button><button class="sort-option '+(sortOrder==='asc'?'selected':'')+'" onclick="setSort(\'asc\')">Сначала старые</button></div>';
+if(selectedFilters.length)bar+='<div class="active-chips">'+selectedFilters.map(f=>'<button class="filter-chip" data-filter="'+f+'" onclick="removeFilter(this.dataset.filter)">'+filterOptions.find(x=>x[0]===f)[1]+' <span>×</span></button>').join('')+'</div>';
 let rows=all.map(t=>{
 let eventDate=t.type==='event'&&t.date?new Date(t.date+'T'+(t.time||'12:00')).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',...(t.time?{hour:'2-digit',minute:'2-digit'}:{})}):'';
 let status=(t.completedAt?'<span class="statusicon completed">✓</span>':'')+(t.archived?'<span class="statusicon">▤</span>':'');
 let actions='<button class="textbtn card-action '+(t.completedAt?'active-status':'')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.completedAt?'reopenThought':'completeThought')+'(this.dataset.id)">'+(t.completedAt?'Вернуть в планы':'Получилось')+'</button><button class="textbtn card-action '+(t.archived?'active-status':'')+'" data-id="'+t.id+'" onclick="event.stopPropagation();'+(t.archived?'unarchiveThought':'archiveThought')+'(this.dataset.id)">'+(t.archived?'Восстановить':'В архив')+'</button>';
 return '<div class="thought thought-open" onclick="openThought(\''+t.id+'\')"><div class="thoughthead"><button class="starbtn '+(t.important?'starred':'')+'" onclick="event.stopPropagation();toggleImportant(\''+t.id+'\')">'+(t.important?'★':'☆')+'</button><div class="thoughttext '+(t.completedAt?'is-completed':'')+'">'+esc(t.text)+'</div><div class="statusplace">'+status+'</div></div>'+(eventDate?'<div class="event-date-display '+(t.completedAt?'is-completed':'')+'">'+eventDate+'</div>':'')+'<div class="thoughtfoot"><div class="meta">Создано '+new Date(t.createdAt||t.created).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+'</div><div class="thoughtactions">'+actions+'</div></div></div>'
 }).join('');
-let empty=view==='important'?'Пока нет важных мыслей.':view==='events'?'Здесь пока нет событий.':view==='done'?'Здесь пока пусто. И это совершенно нормально.':view==='archive'?'Всё, что пока не нужно на виду, но хочется сохранить.':'Здесь пока тихо.';
+let empty=selectedFilters.length?'По этим фильтрам пока ничего нет.':'Здесь пока тихо.';
 list.innerHTML=bar+(rows||'<div class="empty">'+empty+'</div>');
 renderDayPlan();
 }
-function setView(v){view=v;render()}
+function toggleFilterMenu(){filterMenuOpen=!filterMenuOpen;sortMenuOpen=false;render()}
+function toggleSortMenu(){sortMenuOpen=!sortMenuOpen;filterMenuOpen=false;render()}
+function toggleFilter(f,on){if(on&&!selectedFilters.includes(f))selectedFilters.push(f);if(!on)selectedFilters=selectedFilters.filter(x=>x!==f);render()}
+function removeFilter(f){selectedFilters=selectedFilters.filter(x=>x!==f);render()}
+function clearFilters(){selectedFilters=[];render()}
+function setSort(v){sortOrder=v;sortMenuOpen=false;render()}
 function renderDayPlan(){
 let planned=state.thoughts.filter(t=>t.plannedDate&&!t.archived&&!t.completedAt).sort((a,b)=>a.plannedDate.localeCompare(b.plannedDate));
 let box=document.getElementById('dayPlan');if(!box)return;
@@ -129,4 +141,8 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventLis
 
 <style>
 .thought{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 86px 16px 0;margin:0}.thought:first-child{border-top:1px solid var(--line)}.thoughtactions{position:absolute!important;right:0;top:auto;bottom:12px;display:flex!important;flex-direction:row!important;align-items:center;gap:14px!important;margin:0!important;z-index:2}.thoughtfoot{align-items:center;gap:8px}.card-action{font-size:13px!important;font-weight:550!important;padding:4px 0!important;color:var(--muted)!important}.card-action.active-status{color:var(--gold)!important}.statusplace{display:none!important}.capture-main{background:var(--field)!important}
+</style>
+
+<style>
+.list-tools{display:flex;align-items:center;gap:18px;margin:16px 0 8px}.tool-toggle{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:7px 0;display:inline-flex;align-items:center;gap:7px}.tool-toggle span{font-size:19px;color:var(--gold)}.tool-toggle.tool-open{color:var(--gold)}.tool-menu{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;margin:4px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--field)}.filter-option{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-size:14px}.filter-option input{accent-color:var(--gold);width:16px;height:16px}.menu-clear{border:0;background:none;color:var(--gold);font:inherit;font-size:13px;padding:4px 0}.sort-menu{flex-direction:column;align-items:stretch;gap:2px}.sort-option{border:0;background:none;color:var(--muted);text-align:left;font:inherit;padding:7px 0}.sort-option.selected{color:var(--gold);font-weight:650}.active-chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}.filter-chip{border:1px solid var(--gold);border-radius:18px;background:var(--gold-soft);color:var(--ink);font:inherit;font-size:12px;padding:4px 9px}.filter-chip span{color:var(--gold);font-size:16px;margin-left:4px}
 </style>
